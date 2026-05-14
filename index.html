@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Loading...</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { width: 100%; height: 100%; overflow: hidden; background: #ffffff; }
+
+@keyframes flicker { 0%,100%{opacity:1} 50%{opacity:.88} 92%{opacity:.4} 94%{opacity:1} }
+@keyframes shake { 0%,100%{transform:translate(0,0)} 20%{transform:translate(-10px,5px)} 40%{transform:translate(10px,-5px)} 60%{transform:translate(-8px,-8px)} 80%{transform:translate(8px,8px)} }
+@keyframes bigshake { 0%,100%{transform:translate(0,0) scale(1)} 25%{transform:translate(-18px,10px) scale(1.02)} 50%{transform:translate(18px,-10px) scale(.98)} 75%{transform:translate(-12px,-12px) scale(1.02)} }
+@keyframes popin { 0%{transform:scale(0) rotate(-20deg);opacity:0} 60%{transform:scale(1.4) rotate(8deg);opacity:1} 100%{transform:scale(1) rotate(0);opacity:1} }
+@keyframes rainbow { 0%{filter:hue-rotate(0deg)} 100%{filter:hue-rotate(360deg)} }
+@keyframes glitchText { 0%,100%{text-shadow:4px 0 #ff0040,-4px 0 #00ffff} 25%{text-shadow:-4px 0 #ff0040,4px 0 #00ffff} 50%{text-shadow:4px 4px #ff0040,-4px -4px #00ffff} }
+@keyframes pulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.08)} }
+
+#stage { position: fixed; inset: 0; cursor: pointer; }
+
+#invisible-btn { position: absolute; inset: 0; width: 100%; height: 100%; background: transparent; border: none; cursor: pointer; }
+
+#virus-screen { position: absolute; inset: 0; background: #000; display: none; padding: 20px; font-family: 'Courier New', monospace; color: #0f0; font-size: 16px; overflow: hidden; animation: flicker 0.4s infinite; }
+#terminal-output { line-height: 1.6; }
+
+#boom-screen { position: absolute; inset: 0; display: none; background: #000; align-items: center; justify-content: center; flex-direction: column; padding: 1rem; }
+#boom-text { text-align: center; animation: popin 0.6s ease-out, rainbow 2s linear infinite; }
+
+.line1 { font-size: 12vw; font-weight: 900; line-height: 1; letter-spacing: 2px; animation: glitchText 0.15s infinite; }
+.line2 { font-size: 15vw; font-weight: 900; line-height: 1; margin-top: 3vh; letter-spacing: 4px; animation: pulse 0.4s infinite; }
+.line3 { font-size: 12vw; font-weight: 900; line-height: 1; margin-top: 3vh; letter-spacing: 3px; }
+
+.crt-line { white-space: nowrap; overflow: hidden; }
+</style>
+</head>
+<body>
+
+<div id="stage">
+  <button id="invisible-btn" aria-label="Жүктеу"></button>
+
+  <div id="virus-screen">
+    <div id="terminal-output"></div>
+  </div>
+
+  <div id="boom-screen">
+    <div id="boom-text">
+      <div class="line1">
+        <span style="color:#ff0040">Қ</span><span style="color:#ff8800">О</span><span style="color:#ffea00">Р</span><span style="color:#00ff88">Ы</span><span style="color:#00d4ff">Қ</span><span style="color:#ff00ea">П</span><span style="color:#ff0040">А</span><span style="color:#ff8800">А</span><span style="color:#ffea00">А</span><span style="color:#00ff88">А</span>
+      </div>
+      <div class="line2">
+        <span style="color:#ff0040">С</span><span style="color:#ff8800">У</span><span style="color:#ffea00">К</span><span style="color:#00ff88">А</span><span style="color:#00d4ff">А</span><span style="color:#ff00ea">А</span><span style="color:#ff0040">А</span><span style="color:#ffea00">А</span>
+      </div>
+      <div class="line3">
+        <span style="color:#ff0040">!</span><span style="color:#ff8800">!</span><span style="color:#ffea00">!</span><span style="color:#00ff88">!</span><span style="color:#00d4ff">!</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  var btn = document.getElementById('invisible-btn');
+  var virusScreen = document.getElementById('virus-screen');
+  var boomScreen = document.getElementById('boom-screen');
+  var stage = document.getElementById('stage');
+  var output = document.getElementById('terminal-output');
+  var audioCtx = null;
+  var started = false;
+
+  function beep(freq, dur){
+    if(!audioCtx) return;
+    try {
+      var osc = audioCtx.createOscillator();
+      var gain = audioCtx.createGain();
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.type = 'square';
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.05, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+      osc.start(); osc.stop(audioCtx.currentTime + dur);
+    } catch(e){}
+  }
+
+  function boom(){
+    if(!audioCtx) return;
+    try {
+      [50, 80, 110].forEach(function(startFreq){
+        var osc = audioCtx.createOscillator();
+        var gain = audioCtx.createGain();
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(startFreq, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(1500, audioCtx.currentTime + 0.4);
+        gain.gain.setValueAtTime(0.6, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.8);
+        osc.start(); osc.stop(audioCtx.currentTime + 0.8);
+      });
+    } catch(e){}
+  }
+
+  function speakKorykpa(){
+    try {
+      if(!('speechSynthesis' in window)) return;
+      var voices = window.speechSynthesis.getVoices();
+      var ruVoices = voices.filter(function(v){ return v.lang.indexOf('ru') === 0; });
+      var anyVoice = voices.filter(function(v){ return v.lang.indexOf('en') === 0; });
+
+      function speakOnce(delay, pitchOffset, rateOffset, volume){
+        setTimeout(function(){
+          var u = new SpeechSynthesisUtterance('КОРЫКПА СУКА');
+          u.lang = 'ru-RU';
+          u.rate = 0.6 + rateOffset;
+          u.pitch = 0.1 + pitchOffset;
+          u.volume = volume;
+          if(ruVoices.length) u.voice = ruVoices[0];
+          else if(anyVoice.length) u.voice = anyVoice[0];
+          window.speechSynthesis.speak(u);
+        }, delay);
+      }
+
+      speakOnce(0,    0,    0,    1.0);
+      speakOnce(140,  0.15, 0.05, 0.8);
+      speakOnce(320,  -0.05, 0.1, 0.6);
+      speakOnce(2200, 0,    0,    1.0);
+      speakOnce(2340, 0.15, 0.05, 0.8);
+    } catch(e){}
+  }
+
+  function preloadVoices(cb){
+    var voices = window.speechSynthesis.getVoices();
+    if(voices.length){ cb(); return; }
+    window.speechSynthesis.onvoiceschanged = function(){ cb(); };
+    setTimeout(cb, 500);
+  }
+
+  function addLine(text, color, fontSize, bold){
+    var div = document.createElement('div');
+    div.className = 'crt-line';
+    if(color) div.style.color = color;
+    if(fontSize) div.style.fontSize = fontSize;
+    if(bold) div.style.fontWeight = 'bold';
+    div.textContent = text;
+    output.appendChild(div);
+    return div;
+  }
+
+  function typeText(text, color, fontSize, bold, charDelay, done){
+    var div = addLine('', color, fontSize, bold);
+    var i = 0;
+    function tick(){
+      if(i <= text.length){
+        div.textContent = text.substring(0, i);
+        i++;
+        setTimeout(tick, charDelay);
+      } else {
+        done && done();
+      }
+    }
+    tick();
+  }
+
+  function progressBar(label, totalDuration, done){
+    var div = addLine('', '#0f0');
+    var steps = 15;
+    var step = 0;
+    var interval = totalDuration / steps;
+    function tick(){
+      var bar = '';
+      for(var j = 0; j < steps; j++){
+        bar += j < step ? '\u2593' : '\u2591';
+      }
+      var percent = Math.round((step / steps) * 100);
+      div.textContent = label + ' [' + bar + '] ' + percent + '%';
+      if(step < steps){
+        step++;
+        if(step % 3 === 0) beep(600 + step * 30, 0.02);
+        setTimeout(tick, interval);
+      } else {
+        done && done();
+      }
+    }
+    tick();
+  }
+
+  function wait(ms, cb){ setTimeout(cb, ms); }
+  function blank(){ addLine('\u00A0'); }
+
+  function runScenario(){
+    typeText('C:\\Users\\admin> initializing...', '#0f0', null, false, 18, function(){
+      wait(200, function(){
+        progressBar('Scanning system', 2200, function(){
+          wait(150, function(){
+            blank();
+            typeText('!!! THREAT DETECTED !!!', '#ff3344', '20px', true, 25, function(){
+              beep(150, 0.3);
+              wait(300, function(){
+                blank();
+                encryptFast();
+              });
+            });
+          });
+        });
+      });
+    });
+  }
+
+  function encryptFast(){
+    var files = ['photos.zip', 'passwords.txt', 'browser_data', 'system32'];
+    var i = 0;
+    function next(){
+      if(i >= files.length){
+        wait(200, function(){
+          blank();
+          shutdown();
+        });
+        return;
+      }
+      typeText('> ' + files[i] + ' [ENCRYPTED]', '#ff8800', null, false, 10, function(){
+        beep(800, 0.03);
+        i++;
+        wait(150, next);
+      });
+    }
+    next();
+  }
+
+  function shutdown(){
+    typeText('SHUTDOWN IN 3...', '#ffaa00', '22px', true, 25, function(){
+      beep(500, 0.25);
+      wait(350, function(){
+        typeText('SHUTDOWN IN 2...', '#ffaa00', '22px', true, 25, function(){
+          beep(500, 0.25);
+          wait(350, function(){
+            typeText('SHUTDOWN IN 1...', '#ffaa00', '22px', true, 25, function(){
+              beep(500, 0.25);
+              wait(400, finale);
+            });
+          });
+        });
+      });
+    });
+  }
+
+  function finale(){
+    stage.style.animation = 'bigshake 0.15s 6';
+    setTimeout(function(){
+      virusScreen.style.display = 'none';
+      boomScreen.style.display = 'flex';
+      stage.style.animation = 'shake 0.1s 12';
+      boom();
+      setTimeout(speakKorykpa, 250);
+    }, 400);
+  }
+
+  if(btn){
+    btn.addEventListener('click', function(){
+      if(started) return;
+      started = true;
+      try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch(e){}
+      preloadVoices(function(){
+        btn.style.display = 'none';
+        virusScreen.style.display = 'block';
+        runScenario();
+      });
+    });
+  }
+})();
+</script>
+
+</body>
+</html>
